@@ -8,6 +8,8 @@ import styles from '@/features/tournaments/components/Tournaments.module.css';
 
 import { TournamentActions } from '@/features/tournaments/components/TournamentActions';
 import { CheckInButton } from '@/features/tournaments/components/CheckInButton';
+import { TournamentTabs } from '@/features/tournaments/components/TournamentTabs';
+import { TournamentBracket } from '@/features/tournaments/components/TournamentBracket';
 
 export const metadata: Metadata = { title: 'Détail Tournoi' };
 

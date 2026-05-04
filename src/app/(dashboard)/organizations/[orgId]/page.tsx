@@ -8,7 +8,15 @@ import { ROUTES } from '@/lib/constants';
 import { orgRoleLabels } from '@/lib/utils';
 import styles from '@/features/organizations/components/Organizations.module.css';
 
-export const metadata: Metadata = { title: 'Organisation' };
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+export async function generateMetadata({ params }: { params: Promise<{ orgId: string }> }): Promise<Metadata> {
+  const { orgId } = await params;
+  const org = await getOrganization(orgId);
+  return { title: org?.name || 'Organisation' };
+}
 
 export default async function OrgDashboardPage({ params }: { params: Promise<{ orgId: string }> }) {
   const { orgId } = await params;

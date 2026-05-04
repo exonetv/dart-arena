@@ -3,10 +3,10 @@ import { ScoringClient } from './ScoringClient';
 import { notFound } from 'next/navigation';
 
 interface Props {
-  params: {
+  params: Promise<{
     orgId: string;
     matchId: string;
-  };
+  }>;
 }
 
 export default async function ScoringPage({ params }: Props) {

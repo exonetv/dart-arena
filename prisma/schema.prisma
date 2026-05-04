@@ -1,5 +1,6 @@
 generator client {
   provider = "prisma-client-js"
+  engineType = "library"
 }
 
 datasource db {
@@ -201,11 +202,12 @@ model Match {
   roundNumber  Int
   matchNumber  Int
   status       MatchStatus @default(PENDING)
-  winnerId     String?
-  startedAt    DateTime?
-  completedAt  DateTime?
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  winnerId        String?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  nextMatchNumber Int?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
   tournament   Tournament    @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   winner       Player?       @relation("MatchWinner", fields: [winnerId], references: [id])

@@ -44,7 +44,7 @@ export default async function PlayerProfilePage({ params }: Props) {
         <div>
           <h1 className={styles.name}>{player.firstName} {player.lastName}</h1>
           {player.nickname && <p className={styles.nickname}>"{player.nickname}"</p>}
-          <Badge variant="secondary">{player.organization.name}</Badge>
+          <Badge variant="info">{player.organization.name}</Badge>
         </div>
       </div>
 

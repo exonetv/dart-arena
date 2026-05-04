@@ -8,6 +8,9 @@ import { Button } from '@/components/ui/Button';
 import { ROUTES } from '@/lib/constants';
 import styles from '@/features/organizations/components/Organizations.module.css';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export const metadata: Metadata = { title: 'Tournois' };
 
 export default async function TournamentsPage({ params }: { params: Promise<{ orgId: string }> }) {

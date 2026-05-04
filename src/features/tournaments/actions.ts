@@ -24,7 +24,7 @@ export async function createTournament(orgId: string, _prevState: any, formData:
     where: { userId_organizationId: { userId: session.user.id, organizationId: orgId } },
   });
 
-  if (!membership || ![OrgRole.OWNER, OrgRole.ADMIN].includes(membership.role)) {
+  if (!membership || !([OrgRole.OWNER, OrgRole.ADMIN] as OrgRole[]).includes(membership.role)) {
     return { error: 'Accès refusé. Rôle ADMIN minimum requis.' };
   }
 
@@ -65,7 +65,7 @@ export async function updateTournamentStatus(tournamentId: string, status: Tourn
     where: { userId_organizationId: { userId: session.user.id, organizationId: tournament.organizationId } },
   });
 
-  if (!membership || ![OrgRole.OWNER, OrgRole.ADMIN].includes(membership.role)) {
+  if (!membership || !([OrgRole.OWNER, OrgRole.ADMIN] as OrgRole[]).includes(membership.role)) {
     return { error: 'Accès refusé' };
   }
 
@@ -95,7 +95,7 @@ export async function updateTournament(tournamentId: string, _prevState: any, fo
     where: { userId_organizationId: { userId: session.user.id, organizationId: tournament.organizationId } },
   });
 
-  if (!membership || ![OrgRole.OWNER, OrgRole.ADMIN].includes(membership.role)) {
+  if (!membership || !([OrgRole.OWNER, OrgRole.ADMIN] as OrgRole[]).includes(membership.role)) {
     return { error: 'Accès refusé. Rôle ADMIN minimum requis.' };
   }
 
@@ -115,14 +115,13 @@ export async function updateTournament(tournamentId: string, _prevState: any, fo
     return { error: parsed.error.issues[0].message };
   }
 
-  // filter out undefined fields
-  const dataToUpdate = Object.fromEntries(
-    Object.entries(parsed.data).filter(([_, v]) => v !== undefined)
-  );
-  if (dataToUpdate.startDate) {
-    dataToUpdate.startDate = new Date(dataToUpdate.startDate as string);
+  // filter out undefined fields and remove id
+  const dataToUpdate: any = {};
+  for (const [key, value] of Object.entries(parsed.data)) {
+    if (key !== 'id' && value !== undefined) {
+      dataToUpdate[key] = key === 'startDate' ? new Date(value as string) : value;
+    }
   }
-  delete dataToUpdate.id;
 
   await prisma.tournament.update({
     where: { id: tournamentId },
@@ -143,7 +142,7 @@ export async function deleteTournament(tournamentId: string) {
     where: { userId_organizationId: { userId: session.user.id, organizationId: tournament.organizationId } },
   });
 
-  if (!membership || ![OrgRole.OWNER, OrgRole.ADMIN].includes(membership.role)) {
+  if (!membership || !([OrgRole.OWNER, OrgRole.ADMIN] as OrgRole[]).includes(membership.role)) {
     return { error: 'Accès refusé' };
   }
 
@@ -166,7 +165,7 @@ export async function startTournament(tournamentId: string) {
     where: { userId_organizationId: { userId: session.user.id, organizationId: tournament.organizationId } },
   });
 
-  if (!membership || ![OrgRole.OWNER, OrgRole.ADMIN].includes(membership.role)) {
+  if (!membership || !([OrgRole.OWNER, OrgRole.ADMIN] as OrgRole[]).includes(membership.role)) {
     return { error: 'Accès refusé' };
   }
 
@@ -180,7 +179,7 @@ export async function startTournament(tournamentId: string) {
   }
 
   let bracketMatches = [];
-  if (tournament.type === TournamentType.SINGLE_ELIM) {
+  if (tournament.type === TournamentType.SINGLE_ELIMINATION) {
     const { generateSingleElimination } = await import('./logic/singleElimination');
     bracketMatches = generateSingleElimination(playerIds);
   } else if (tournament.type === TournamentType.ROUND_ROBIN) {

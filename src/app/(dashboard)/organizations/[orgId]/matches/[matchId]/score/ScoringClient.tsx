@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useScoringStore } from '@/features/scoring/store/useScoringStore';
+import { GameMode } from '@prisma/client';
 import { useScoringSync } from '@/features/scoring/hooks/useScoringSync';
 import { ScoringHeader } from '@/features/scoring/components/ScoringHeader';
 import { X01ScorePad } from '@/features/scoring/components/X01ScorePad';
@@ -12,8 +13,13 @@ import { saveScoreAction } from '@/features/scoring/actions';
 interface Props {
   initialData: {
     id: string;
-    mode: any;
-    players: any[];
+    mode: GameMode;
+    currentLegId?: string;
+    players: {
+      id: string;
+      name: string;
+      legsWon: number;
+    }[];
   };
 }
 
@@ -53,7 +59,7 @@ export function ScoringClient({ initialData }: Props) {
       <ScoringHeader />
       
       <div className="bg-white/5 backdrop-blur-md rounded-2xl p-6 shadow-xl border border-white/10">
-        {mode === 'CRICKET' ? (
+        {mode === GameMode.CRICKET ? (
           <CricketScoreGrid />
         ) : (
           <X01ScorePad />

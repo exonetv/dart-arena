@@ -5,6 +5,9 @@ import { OrgCard } from '@/features/organizations/components/OrgCard';
 import { Button } from '@/components/ui/Button';
 import styles from '@/features/organizations/components/Organizations.module.css';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export const metadata: Metadata = { title: 'Organisations' };
 
 export default async function OrganizationsPage() {

@@ -70,12 +70,12 @@ export default async function LeaderboardPage({ params }: Props) {
                       <span className="font-mono">{player.legsWon}</span>
                     </td>
                     <td className="px-6 py-4">
-                      <Badge variant={player.average > 60 ? 'primary' : 'outline'}>
+                      <Badge variant={player.average > 60 ? 'primary' : 'default'}>
                         {player.average.toFixed(1)}
                       </Badge>
                     </td>
                     <td className="px-6 py-4">
-                      <Badge variant={player.mpr > 2.5 ? 'success' : 'outline'}>
+                      <Badge variant={player.mpr > 2.5 ? 'success' : 'default'}>
                         {player.mpr.toFixed(2)}
                       </Badge>
                     </td>

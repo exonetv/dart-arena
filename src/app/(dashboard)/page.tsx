@@ -7,6 +7,9 @@ import { Badge, getTournamentStatusBadge } from '@/components/ui/Badge';
 import { tournamentStatusLabels, formatDate } from '@/lib/utils';
 import { ROUTES } from '@/lib/constants';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export const metadata: Metadata = { title: 'Dashboard' };
 
 export default async function DashboardPage() {
