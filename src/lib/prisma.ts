@@ -1,6 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { PrismaBetterSqlite3Adapter } from '@prisma/adapter-better-sqlite3';
-import Database from 'better-sqlite3';
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
 import path from 'path';
 
 const globalForPrisma = globalThis as unknown as {
@@ -11,8 +10,9 @@ const databaseUrl = process.env.DATABASE_URL || 'file:./dev.db';
 const dbPath = databaseUrl.replace('file:', '');
 const absoluteDbPath = path.resolve(process.cwd(), dbPath);
 
-const db = new Database(absoluteDbPath);
-const adapter = new PrismaBetterSqlite3Adapter(db);
+const adapter = new PrismaBetterSqlite3({
+  url: absoluteDbPath,
+});
 
 export const prisma =
   globalForPrisma.prisma ??
