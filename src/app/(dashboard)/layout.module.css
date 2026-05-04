@@ -1,0 +1,25 @@
+.dashboardLayout {
+  min-height: 100dvh;
+}
+
+.main {
+  margin-left: var(--sidebar-width);
+  padding-top: var(--header-height);
+  min-height: 100dvh;
+}
+
+.content {
+  padding: var(--space-8);
+  max-width: var(--max-content-width);
+  animation: fadeInUp 0.3s ease-out;
+}
+
+@media (max-width: 768px) {
+  .main {
+    margin-left: 0;
+    padding-bottom: var(--mobile-nav-height);
+  }
+  .content {
+    padding: var(--space-4);
+  }
+}

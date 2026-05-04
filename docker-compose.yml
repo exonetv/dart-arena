@@ -1,0 +1,23 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: dartarena-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dartarena
+      POSTGRES_PASSWORD: dartarena
+      POSTGRES_DB: dartarena
+    ports:
+      - '5432:5432'
+    volumes:
+      - dartarena_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U dartarena']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  dartarena_data:

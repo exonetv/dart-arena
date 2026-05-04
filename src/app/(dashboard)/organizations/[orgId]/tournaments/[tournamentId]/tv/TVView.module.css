@@ -1,0 +1,142 @@
+.tvContainer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: #0a0a0c;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: 'Inter', sans-serif;
+}
+
+.header {
+  height: 80px;
+  background: #111;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-8);
+  border-bottom: 2px solid var(--color-primary);
+}
+
+.logo {
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: var(--color-primary);
+  font-size: var(--text-xl);
+}
+
+.title {
+  font-size: var(--text-2xl);
+  font-weight: var(--font-bold);
+}
+
+.time {
+  font-family: monospace;
+  font-size: var(--text-xl);
+  opacity: 0.7;
+}
+
+.main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 350px 1fr;
+  gap: var(--space-6);
+  padding: var(--space-6);
+  overflow: hidden;
+}
+
+.liveSection {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+}
+
+.sectionTitle {
+  font-size: var(--text-sm);
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+  margin-bottom: var(--space-6);
+  letter-spacing: 1px;
+}
+
+.liveGrid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.liveCard {
+  background: #1a1a1e !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.liveMatchInfo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.playerBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.pName {
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+}
+
+.pScore {
+  font-size: var(--text-4xl);
+  font-weight: 900;
+  color: var(--color-primary);
+}
+
+.vs {
+  font-size: var(--text-xs);
+  opacity: 0.3;
+}
+
+.bracketSection {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  overflow: auto;
+}
+
+.footer {
+  height: 40px;
+  background: var(--color-primary);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.ticker {
+  white-space: nowrap;
+  animation: ticker 30s linear infinite;
+  padding-left: 100%;
+  font-weight: var(--font-medium);
+  font-size: var(--text-sm);
+  color: black;
+}
+
+@keyframes ticker {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-200%, 0, 0); }
+}
+
+.emptyLive {
+  text-align: center;
+  padding: var(--space-12);
+  opacity: 0.3;
+  font-style: italic;
+}

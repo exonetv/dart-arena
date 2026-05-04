@@ -1,0 +1,79 @@
+.scorePad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.currentInput {
+  grid-column: span 3;
+  background: var(--bg-secondary);
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+  padding: 20px;
+  font-size: 3rem;
+  font-weight: 800;
+  text-align: center;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+  min-height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.numpadBtn {
+  font-size: 1.5rem !important;
+  font-weight: 700 !important;
+  height: 70px !important;
+  border-radius: 16px !important;
+}
+
+.shortcuts {
+  grid-column: span 3;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.shortcutBtn {
+  font-size: 1rem !important;
+  height: 50px !important;
+  padding: 0 !important;
+}
+
+.enterBtn {
+  background-color: var(--accent-primary) !important;
+  color: white !important;
+}
+
+.cricketGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  width: 100%;
+}
+
+.multiplierSelector {
+  grid-column: span 3;
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.multiplierBtn {
+  flex: 1;
+}
+
+.activeMultiplier {
+  border: 2px solid var(--accent-primary) !important;
+  background: var(--accent-secondary) !important;
+}
+
+.cricketBtn {
+  height: 80px !important;
+  font-size: 1.8rem !important;
+}

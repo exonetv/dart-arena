@@ -1,0 +1,44 @@
+.header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.playerCard {
+  background: var(--bg-secondary);
+  border: 2px solid transparent;
+  border-radius: 16px;
+  padding: 16px;
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.playerCard.active {
+  border-color: var(--accent-primary);
+  background: var(--accent-secondary);
+  box-shadow: 0 0 20px rgba(var(--accent-primary-rgb), 0.2);
+  transform: scale(1.05);
+}
+
+.playerName {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+}
+
+.playerCard.active .playerName {
+  color: var(--accent-primary);
+}
+
+.playerScore {
+  font-size: 3rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.legsCount {
+  font-size: 0.9rem;
+  opacity: 0.7;
+}

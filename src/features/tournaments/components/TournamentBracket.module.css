@@ -1,0 +1,75 @@
+.bracketContainer {
+  display: flex;
+  gap: var(--space-12);
+  padding: var(--space-8);
+  overflow-x: auto;
+  min-height: 400px;
+}
+
+.round {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 220px;
+}
+
+.roundHeader {
+  text-align: center;
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-text-tertiary);
+  margin-bottom: var(--space-4);
+}
+
+.matches {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  flex-grow: 1;
+  gap: var(--space-8);
+}
+
+.matchCard {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.playerRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.playerRow:last-child {
+  border-bottom: none;
+}
+
+.playerName {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;
+}
+
+.score {
+  font-weight: var(--font-bold);
+  min-width: 20px;
+  text-align: right;
+  color: var(--color-primary);
+}
+
+.winner {
+  background: rgba(var(--color-success-rgb), 0.1);
+}
+
+.winner .playerName {
+  font-weight: var(--font-bold);
+  color: var(--color-success);
+}
