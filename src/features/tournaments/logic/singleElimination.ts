@@ -1,4 +1,4 @@
-import { MatchStatus } from '@prisma/client';
+import { MatchStatus } from '@/types/models';
 
 export interface BracketMatch {
   roundNumber: number;

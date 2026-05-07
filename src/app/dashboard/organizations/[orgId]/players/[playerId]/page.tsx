@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { prisma } from '@/lib/prisma';
+import { adminDb } from '@/lib/firebase-admin';
 import { getPlayerStats } from '@/features/statistics/queries';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -16,14 +16,19 @@ interface Props {
 export default async function PlayerProfilePage({ params }: Props) {
   const { orgId, playerId } = await params;
   
-  const player = await prisma.player.findUnique({
-    where: { id: playerId },
-    include: {
-      organization: true
-    }
-  });
+  const playerDoc = await adminDb.collection('players').doc(playerId).get();
+  if (!playerDoc.exists) notFound();
 
-  if (!player) notFound();
+  const playerData = playerDoc.data()!;
+  const orgDoc = await adminDb.collection('organizations').doc(playerData.organizationId).get();
+  const organization = orgDoc.exists ? { id: orgDoc.id, ...orgDoc.data() } : { name: 'Inconnue' };
+
+  const player = {
+    ...playerData,
+    id: playerDoc.id,
+    organization
+  };
+
 
   const stats = await getPlayerStats(playerId);
 

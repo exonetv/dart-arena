@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateSingleElimination } from './singleElimination';
-import { MatchStatus } from '@prisma/client';
+import { MatchStatus } from '@/types/models';
 
 describe('generateSingleElimination', () => {
   it('should return empty for less than 2 players', () => {

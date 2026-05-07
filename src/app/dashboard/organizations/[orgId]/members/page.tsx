@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getOrganization } from '@/features/organizations/queries';
-import { prisma } from '@/lib/prisma';
+import { adminDb } from '@/lib/firebase-admin';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Badge, getRoleBadge } from '@/components/ui/Badge';
 import { orgRoleLabels, getInitials } from '@/lib/utils';
@@ -14,11 +14,21 @@ export default async function MembersPage({ params }: { params: Promise<{ orgId:
   const org = await getOrganization(orgId);
   if (!org) notFound();
 
-  const members = await prisma.organizationMember.findMany({
-    where: { organizationId: orgId },
-    include: { user: true },
-    orderBy: { joinedAt: 'asc' },
-  });
+  const membersSnapshot = await adminDb.collection('organization_members')
+    .where('organizationId', '==', orgId)
+    .orderBy('joinedAt', 'asc')
+    .get();
+
+  const members = await Promise.all(membersSnapshot.docs.map(async (mDoc) => {
+    const mData = mDoc.data();
+    const userDoc = await adminDb.collection('users').doc(mData.userId).get();
+    return {
+      id: mDoc.id,
+      ...mData,
+      user: userDoc.exists ? { id: userDoc.id, ...userDoc.data() } : { name: 'Utilisateur inconnu', email: '' }
+    };
+  }));
+
 
   return (
     <div>

@@ -1,4 +1,4 @@
-import { GameMode } from '@prisma/client';
+import { GameMode } from '@/types/models';
 
 export interface X01Stats {
   average: number; // 3-dart average

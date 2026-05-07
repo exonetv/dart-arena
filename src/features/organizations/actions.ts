@@ -1,9 +1,9 @@
 'use server';
 
-import { prisma } from '@/lib/prisma';
+import { adminDb } from '@/lib/firebase-admin';
 import { auth } from '@/lib/auth';
 import { slugify } from '@/lib/utils';
-import { OrgRole } from '@prisma/client';
+import { OrgRole } from '@/types/models';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
@@ -28,45 +28,81 @@ export async function createOrganization(_prevState: any, formData: FormData) {
 
   const slug = slugify(parsed.data.name);
 
-  const existing = await prisma.organization.findUnique({ where: { slug } });
-  if (existing) {
+  // Vérifier si le slug existe déjà
+  const existingSnapshot = await adminDb.collection('organizations')
+    .where('slug', '==', slug)
+    .limit(1)
+    .get();
+
+  if (!existingSnapshot.empty) {
     return { error: 'Une organisation avec ce nom existe déjà' };
   }
 
-  const org = await prisma.organization.create({
-    data: {
-      name: parsed.data.name,
-      slug,
-      description: parsed.data.description,
-      members: {
-        create: {
-          userId: session.user.id,
-          role: OrgRole.OWNER,
-        },
-      },
-    },
-  });
+  const orgRef = adminDb.collection('organizations').doc();
+  const memberRef = adminDb.collection('organization_members').doc();
 
-  redirect(`/dashboard/organizations/${org.id}`);
+  try {
+    await adminDb.runTransaction(async (transaction) => {
+      transaction.set(orgRef, {
+        name: parsed.data.name,
+        slug,
+        description: parsed.data.description || null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      transaction.set(memberRef, {
+        userId: session.user.id,
+        organizationId: orgRef.id,
+        role: OrgRole.OWNER,
+        joinedAt: new Date(),
+      });
+    });
+  } catch (error) {
+    console.error('Erreur lors de la création de l\'organisation:', error);
+    return { error: 'Une erreur est survenue lors de la création' };
+  }
+
+  redirect(`/dashboard/organizations/${orgRef.id}`);
 }
 
 export async function deleteOrganization(orgId: string) {
   const session = await auth();
   if (!session?.user?.id) return { error: 'Non authentifié' };
 
-  const membership = await prisma.organizationMember.findUnique({
-    where: {
-      userId_organizationId: {
-        userId: session.user.id,
-        organizationId: orgId,
-      },
-    },
-  });
+  // Vérifier le rôle de l'utilisateur
+  const membershipSnapshot = await adminDb.collection('organization_members')
+    .where('userId', '==', session.user.id)
+    .where('organizationId', '==', orgId)
+    .limit(1)
+    .get();
 
-  if (!membership || membership.role !== OrgRole.OWNER) {
+  if (membershipSnapshot.empty) {
     return { error: 'Accès refusé' };
   }
 
-  await prisma.organization.delete({ where: { id: orgId } });
+  const membership = membershipSnapshot.docs[0].data();
+  if (membership.role !== OrgRole.OWNER) {
+    return { error: 'Seul le propriétaire peut supprimer l\'organisation' };
+  }
+
+  try {
+    // Supprimer l'organisation (les membres devront aussi être supprimés pour être propre)
+    await adminDb.collection('organizations').doc(orgId).delete();
+    
+    // Suppression optionnelle des membres (plus propre en Firestore)
+    const membersToDelete = await adminDb.collection('organization_members')
+      .where('organizationId', '==', orgId)
+      .get();
+    
+    const batch = adminDb.batch();
+    membersToDelete.forEach((doc) => batch.delete(doc.ref));
+    await batch.commit();
+
+  } catch (error) {
+    console.error('Erreur lors de la suppression:', error);
+    return { error: 'Erreur lors de la suppression' };
+  }
+
   redirect('/dashboard/organizations');
 }

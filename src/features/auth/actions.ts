@@ -1,7 +1,7 @@
 'use server';
 
 import { signIn } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { adminDb } from '@/lib/firebase-admin';
 import { hash } from 'bcryptjs';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
@@ -26,12 +26,17 @@ export async function loginAction(_prevState: any, formData: FormData) {
   }
 
   try {
-    await signIn('credentials', {
+    const result = await signIn('credentials', {
       email: parsed.data.email,
       password: parsed.data.password,
       redirect: false,
     });
-  } catch {
+    
+    if (!result) {
+      return { error: 'Email ou mot de passe incorrect' };
+    }
+  } catch (error) {
+    console.error('Erreur login:', error);
     return { error: 'Email ou mot de passe incorrect' };
   }
 
@@ -50,19 +55,32 @@ export async function registerAction(_prevState: any, formData: FormData) {
     return { error: parsed.error.issues[0].message };
   }
 
-  const existing = await prisma.user.findUnique({ where: { email: parsed.data.email } });
-  if (existing) {
+  // Vérifier si l'utilisateur existe déjà dans Firestore
+  const existingSnapshot = await adminDb.collection('users')
+    .where('email', '==', parsed.data.email)
+    .limit(1)
+    .get();
+
+  if (!existingSnapshot.empty) {
     return { error: 'Un compte existe déjà avec cet email' };
   }
 
   const hashedPassword = await hash(parsed.data.password, 12);
-  await prisma.user.create({
-    data: {
+  
+  try {
+    await adminDb.collection('users').add({
       name: parsed.data.name,
       email: parsed.data.email,
       hashedPassword,
-    },
-  });
+      emailVerified: null,
+      image: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+  } catch (error) {
+    console.error('Erreur création utilisateur:', error);
+    return { error: 'Erreur lors de la création du compte' };
+  }
 
   try {
     await signIn('credentials', {
@@ -76,3 +94,4 @@ export async function registerAction(_prevState: any, formData: FormData) {
 
   redirect('/dashboard');
 }
+

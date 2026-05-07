@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { GameMode } from '@prisma/client';
+import { GameMode } from '@/types/models';
 import { calculateX01 } from '../logic/x01';
 import { calculateCricket, CricketState } from '../logic/cricket';
 

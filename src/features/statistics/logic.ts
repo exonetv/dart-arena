@@ -1,4 +1,4 @@
-import { GameMode } from '@prisma/client';
+import { GameMode } from '@/types/models';
 import { X01Stats, CricketStats, PlayerPerformance } from './types';
 
 export function calculateX01Stats(actions: { value: number; metadata?: string | null; createdAt: Date }[]): X01Stats {

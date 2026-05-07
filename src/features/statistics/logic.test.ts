@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { calculateX01Stats, calculateCricketStats, calculateEvolution } from './logic';
-import { GameMode } from '@prisma/client';
+import { GameMode } from '@/types/models';
 
 describe('Statistics Logic', () => {
   describe('calculateX01Stats', () => {

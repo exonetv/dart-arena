@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma';
+import { adminDb } from '@/lib/firebase-admin';
 import { getOrganizationLeaderboard } from '@/features/statistics/queries';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -12,13 +12,13 @@ interface Props {
 
 export default async function LeaderboardPage({ params }: Props) {
   const { orgId } = await params;
-  const organization = await prisma.organization.findUnique({
-    where: { id: orgId }
-  });
-
-  if (!organization) return null;
+  const orgDoc = await adminDb.collection('organizations').doc(orgId).get();
+  
+  if (!orgDoc.exists) return null;
+  const organization = { id: orgDoc.id, ...orgDoc.data() } as any;
 
   const leaderboard = await getOrganizationLeaderboard(orgId);
+
 
   return (
     <div className="flex flex-col gap-8">

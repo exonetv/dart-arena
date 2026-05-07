@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { adminDb } from '@/lib/firebase-admin';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Badge, getTournamentStatusBadge } from '@/components/ui/Badge';
 import { tournamentStatusLabels, formatDate } from '@/lib/utils';
@@ -16,26 +16,53 @@ export default async function DashboardPage() {
   const session = await auth();
   if (!session?.user?.id) return null;
 
-  const memberships = await prisma.organizationMember.findMany({
-    where: { userId: session.user.id },
-    include: {
-      organization: {
-        include: {
-          tournaments: {
-            where: { status: { in: ['REGISTRATION', 'IN_PROGRESS'] } },
-            take: 5,
-            orderBy: { startDate: 'asc' },
-            include: { _count: { select: { players: true } } },
-          },
-          _count: { select: { players: true, tournaments: true } },
-        },
-      },
-    },
-  });
+  // Récupérer les adhésions aux organisations
+  const membershipsSnapshot = await adminDb.collection('organization_members')
+    .where('userId', '==', session.user.id)
+    .get();
 
-  const activeTournaments = memberships.flatMap((m) =>
-    m.organization.tournaments.map((t) => ({ ...t, orgName: m.organization.name, orgId: m.organization.id }))
-  );
+  const memberships = await Promise.all(membershipsSnapshot.docs.map(async (mDoc) => {
+    const membership = mDoc.data();
+    const orgDoc = await adminDb.collection('organizations').doc(membership.organizationId).get();
+    
+    if (!orgDoc.exists) return null;
+
+    const orgData = orgDoc.data()!;
+    
+    // Récupérer les tournois actifs pour cette organisation
+    const tournamentsSnapshot = await adminDb.collection('tournaments')
+      .where('organizationId', '==', orgDoc.id)
+      .where('status', 'in', ['REGISTRATION', 'IN_PROGRESS'])
+      .orderBy('startDate', 'asc')
+      .limit(5)
+      .get();
+
+    const tournaments = await Promise.all(tournamentsSnapshot.docs.map(async (tDoc) => {
+      const tData = tDoc.data();
+      const playersCount = await adminDb.collection('tournament_players')
+        .where('tournamentId', '==', tDoc.id)
+        .count()
+        .get();
+      
+      return {
+        id: tDoc.id,
+        ...tData,
+        orgName: orgData.name,
+        orgId: orgDoc.id,
+        _count: { players: playersCount.data().count }
+      };
+    }));
+
+    return {
+      organizationId: orgDoc.id,
+      organizationName: orgData.name,
+      tournaments
+    };
+  }));
+
+  const validMemberships = memberships.filter(Boolean);
+  const activeTournaments = validMemberships.flatMap(m => m!.tournaments);
+
 
   return (
     <div>
@@ -55,7 +82,7 @@ export default async function DashboardPage() {
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: 'var(--text-2xl)', marginBottom: 'var(--space-1)' }}>🏢</div>
               <div style={{ fontSize: 'var(--text-3xl)', fontWeight: 'var(--font-extrabold)', background: 'linear-gradient(135deg, var(--color-primary-light), var(--color-accent))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                {memberships.length}
+                {validMemberships.length}
               </div>
               <div style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-tertiary)' }}>Organisations</div>
             </div>

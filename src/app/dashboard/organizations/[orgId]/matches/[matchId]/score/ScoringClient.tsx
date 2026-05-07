@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useScoringStore } from '@/features/scoring/store/useScoringStore';
-import { GameMode } from '@prisma/client';
+import { GameMode } from '@/types/models';
 import { useScoringSync } from '@/features/scoring/hooks/useScoringSync';
 import { ScoringHeader } from '@/features/scoring/components/ScoringHeader';
 import { X01ScorePad } from '@/features/scoring/components/X01ScorePad';

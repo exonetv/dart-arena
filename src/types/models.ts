@@ -1,0 +1,34 @@
+export enum OrgRole {
+  OWNER = 'OWNER',
+  ADMIN = 'ADMIN',
+  SCORER = 'SCORER',
+  VIEWER = 'VIEWER',
+}
+
+export enum GameMode {
+  G501 = 'G501',
+  G301 = 'G301',
+  CRICKET = 'CRICKET',
+}
+
+export enum TournamentType {
+  SINGLE_ELIMINATION = 'SINGLE_ELIMINATION',
+  DOUBLE_ELIMINATION = 'DOUBLE_ELIMINATION',
+  ROUND_ROBIN = 'ROUND_ROBIN',
+  SWISS = 'SWISS',
+}
+
+export enum TournamentStatus {
+  DRAFT = 'DRAFT',
+  REGISTRATION = 'REGISTRATION',
+  IN_PROGRESS = 'IN_PROGRESS',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED',
+  ARCHIVED = 'ARCHIVED',
+}
+
+export enum MatchStatus {
+  PENDING = 'PENDING',
+  IN_PROGRESS = 'IN_PROGRESS',
+  COMPLETED = 'COMPLETED',
+}

@@ -1,14 +1,9 @@
 'use client';
 
-import { Match, Player, MatchPlayer } from '@prisma/client';
 import styles from './TournamentBracket.module.css';
 
 interface Props {
-  matches: (Match & {
-    matchPlayers: (MatchPlayer & {
-      player: Player;
-    })[];
-  })[];
+  matches: any[];
 }
 
 export function TournamentBracket({ matches }: Props) {

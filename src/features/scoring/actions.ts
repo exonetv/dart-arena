@@ -1,38 +1,52 @@
 'use server';
 
-import { prisma } from '@/lib/prisma';
-import { GameMode } from '@prisma/client';
+import { adminDb } from '@/lib/firebase-admin';
+import { GameMode } from '@/types/models';
 
 export async function getMatchScoringData(matchId: string) {
-  const match = await prisma.match.findUnique({
-    where: { id: matchId },
-    include: {
-      tournament: true,
-      matchPlayers: {
-        include: {
-          player: true
-        }
-      },
-      legs: {
-        include: {
-          scoreActions: true
-        }
-      }
-    }
-  });
+  const matchDoc = await adminDb.collection('matches').doc(matchId).get();
+  if (!matchDoc.exists) return null;
+  const match = { id: matchDoc.id, ...matchDoc.data() } as any;
 
-  if (!match) return null;
+  const tournamentDoc = await adminDb.collection('tournaments').doc(match.tournamentId).get();
+  const tournament = tournamentDoc.exists ? { id: tournamentDoc.id, ...tournamentDoc.data() } as any : null;
 
-  const currentLeg = match.legs.find(l => !l.completedAt) || match.legs[match.legs.length - 1];
+  const mpSnapshot = await adminDb.collection('match_players')
+    .where('matchId', '==', matchId)
+    .get();
+
+  const matchPlayers = await Promise.all(mpSnapshot.docs.map(async (mpDoc) => {
+    const mp = mpDoc.data();
+    const pDoc = await adminDb.collection('players').doc(mp.playerId).get();
+    return { ...mp, id: mpDoc.id, player: pDoc.exists ? { id: pDoc.id, ...pDoc.data() } : null };
+  }));
+
+  const legsSnapshot = await adminDb.collection('legs')
+    .where('matchId', '==', matchId)
+    .get();
+
+  const legs = await Promise.all(legsSnapshot.docs.map(async (lDoc) => {
+    const leg = lDoc.data();
+    const actionsSnapshot = await adminDb.collection('score_actions')
+      .where('legId', '==', lDoc.id)
+      .get();
+    const scoreActions = actionsSnapshot.docs.map(aDoc => ({ id: aDoc.id, ...aDoc.data() }));
+    return { ...leg, id: lDoc.id, scoreActions };
+  }));
+
+  // Trier les legs par numéro
+  legs.sort((a, b) => (a.legNumber || 0) - (b.legNumber || 0));
+
+  const currentLeg = legs.find(l => !l.completedAt) || legs[legs.length - 1];
 
   return {
     id: match.id,
-    mode: match.tournament.gameMode,
+    mode: tournament?.gameMode as GameMode,
     currentLegId: currentLeg?.id,
-    players: match.matchPlayers.map(mp => ({
-      id: mp.player.id,
-      name: `${mp.player.firstName} ${mp.player.lastName}`,
-      legsWon: match.legs.filter(l => l.winnerId === mp.player.id).length
+    players: matchPlayers.map(mp => ({
+      id: mp.playerId,
+      name: mp.player ? `${mp.player.firstName} ${mp.player.lastName}` : 'Inconnu',
+      legsWon: legs.filter(l => l.winnerId === mp.playerId).length
     }))
   };
 }
@@ -44,23 +58,19 @@ export async function saveScoreAction(data: {
   value: number;
   metadata?: string;
 }) {
-  return await prisma.scoreAction.create({
-    data: {
-      legId: data.legId,
-      playerId: data.playerId,
-      type: data.type,
-      value: data.value,
-      metadata: data.metadata
-    }
+  const res = await adminDb.collection('score_actions').add({
+    ...data,
+    createdAt: new Date()
   });
+  return { id: res.id };
 }
 
 export async function startNewLeg(matchId: string, legNumber: number) {
-  return await prisma.leg.create({
-    data: {
-      matchId,
-      legNumber,
-      startedAt: new Date()
-    }
+  const res = await adminDb.collection('legs').add({
+    matchId,
+    legNumber,
+    startedAt: new Date(),
+    createdAt: new Date()
   });
+  return { id: res.id };
 }

@@ -1,4 +1,4 @@
-import { OrgRole } from '@prisma/client';
+import { OrgRole } from './models';
 
 declare module 'next-auth' {
   interface Session {

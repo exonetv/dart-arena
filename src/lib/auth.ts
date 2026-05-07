@@ -1,12 +1,15 @@
 import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import { compare } from 'bcryptjs';
-import { prisma } from '@/lib/prisma';
-import { OrgRole } from '@prisma/client';
+import { adminDb } from '@/lib/firebase-admin';
+import { FirestoreAdapter } from '@auth/firebase-adapter';
 import { authConfig } from '@/lib/auth.config';
+
+import { OrgRole } from '@/types/models';
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
+  adapter: FirestoreAdapter(adminDb),
   session: { strategy: 'jwt' },
   providers: [
     Credentials({
@@ -23,16 +26,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const email = credentials.email as string;
         const password = credentials.password as string;
 
-        const user = await prisma.user.findUnique({
-          where: { email },
-          include: {
-            organizationMembers: {
-              include: { organization: true },
-              take: 1,
-              orderBy: { joinedAt: 'asc' },
-            },
-          },
-        });
+        // Recherche de l'utilisateur dans Firestore
+        const userSnapshot = await adminDb.collection('users')
+          .where('email', '==', email)
+          .limit(1)
+          .get();
+
+        if (userSnapshot.empty) {
+          return null;
+        }
+
+        const userDoc = userSnapshot.docs[0];
+        const user = { id: userDoc.id, ...userDoc.data() } as any;
 
         if (!user || !user.hashedPassword) {
           return null;
@@ -43,7 +48,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
-        const membership = user.organizationMembers[0];
+        // Recherche de l'organisation (premier membre trouvé)
+        const memberSnapshot = await adminDb.collection('organization_members')
+          .where('userId', '==', user.id)
+          .limit(1)
+          .get();
+
+        let membership = null;
+        let organization = null;
+
+        if (!memberSnapshot.empty) {
+          membership = memberSnapshot.docs[0].data();
+          const orgDoc = await adminDb.collection('organizations')
+            .doc(membership.organizationId)
+            .get();
+          if (orgDoc.exists) {
+            organization = orgDoc.data();
+          }
+        }
 
         return {
           id: user.id,
@@ -52,7 +74,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           image: user.image,
           role: membership?.role ?? null,
           organizationId: membership?.organizationId ?? null,
-          organizationName: membership?.organization.name ?? null,
+          organizationName: organization?.name ?? null,
         };
       },
     }),
@@ -66,7 +88,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.organizationName = (user as any).organizationName;
       }
 
-      // Handle session update (e.g., switching organization)
       if (trigger === 'update' && session) {
         token.organizationId = session.organizationId;
         token.organizationName = session.organizationName;

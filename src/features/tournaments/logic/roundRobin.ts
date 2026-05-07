@@ -1,4 +1,4 @@
-import { MatchStatus } from '@prisma/client';
+import { MatchStatus } from '@/types/models';
 import { BracketMatch } from './singleElimination';
 
 export function generateRoundRobin(playerIds: string[]): BracketMatch[] {

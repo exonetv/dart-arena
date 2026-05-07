@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { archiveTournament, deleteTournament, startTournament } from '../actions';
-import { TournamentStatus } from '@prisma/client';
+import { TournamentStatus } from '@/types/models';
 import { BulkAddPlayersModal } from './BulkAddPlayersModal';
 
 interface Player {

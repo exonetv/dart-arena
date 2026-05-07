@@ -1,10 +1,10 @@
 'use server';
 
-import { prisma } from '@/lib/prisma';
+import { adminDb } from '@/lib/firebase-admin';
 import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { TournamentType, GameMode, TournamentStatus, OrgRole } from '@prisma/client';
+import { TournamentType, GameMode, TournamentStatus, OrgRole, MatchStatus } from '@/types/models';
 
 const createTournamentSchema = z.object({
   name: z.string().min(2, 'Nom trop court').max(100),
@@ -20,11 +20,16 @@ export async function createTournament(orgId: string, _prevState: any, formData:
   const session = await auth();
   if (!session?.user?.id) return { error: 'Non authentifié' };
 
-  const membership = await prisma.organizationMember.findUnique({
-    where: { userId_organizationId: { userId: session.user.id, organizationId: orgId } },
-  });
+  const membershipSnapshot = await adminDb.collection('organization_members')
+    .where('userId', '==', session.user.id)
+    .where('organizationId', '==', orgId)
+    .limit(1)
+    .get();
 
-  if (!membership || !([OrgRole.OWNER, OrgRole.ADMIN] as OrgRole[]).includes(membership.role)) {
+  if (membershipSnapshot.empty) return { error: 'Accès refusé' };
+  const membership = membershipSnapshot.docs[0].data();
+
+  if (!([OrgRole.OWNER, OrgRole.ADMIN] as string[]).includes(membership.role)) {
     return { error: 'Accès refusé. Rôle ADMIN minimum requis.' };
   }
 
@@ -43,33 +48,43 @@ export async function createTournament(orgId: string, _prevState: any, formData:
     return { error: parsed.error.issues[0].message };
   }
 
-  const tournament = await prisma.tournament.create({
-    data: {
-      ...parsed.data,
-      startDate: parsed.data.startDate ? new Date(parsed.data.startDate) : null,
-      organizationId: orgId,
-    },
+  const res = await adminDb.collection('tournaments').add({
+    ...parsed.data,
+    startDate: parsed.data.startDate ? new Date(parsed.data.startDate) : null,
+    organizationId: orgId,
+    status: TournamentStatus.DRAFT,
+    createdAt: new Date(),
+    updatedAt: new Date(),
   });
 
-  redirect(`/dashboard/organizations/${orgId}/tournaments/${tournament.id}`);
+  redirect(`/dashboard/organizations/${orgId}/tournaments/${res.id}`);
 }
 
 export async function updateTournamentStatus(tournamentId: string, status: TournamentStatus) {
   const session = await auth();
   if (!session?.user?.id) return { error: 'Non authentifié' };
 
-  const tournament = await prisma.tournament.findUnique({ where: { id: tournamentId } });
-  if (!tournament) return { error: 'Tournoi non trouvé' };
+  const tournamentDoc = await adminDb.collection('tournaments').doc(tournamentId).get();
+  if (!tournamentDoc.exists) return { error: 'Tournoi non trouvé' };
+  const tournament = tournamentDoc.data()!;
 
-  const membership = await prisma.organizationMember.findUnique({
-    where: { userId_organizationId: { userId: session.user.id, organizationId: tournament.organizationId } },
-  });
+  const membershipSnapshot = await adminDb.collection('organization_members')
+    .where('userId', '==', session.user.id)
+    .where('organizationId', '==', tournament.organizationId)
+    .limit(1)
+    .get();
 
-  if (!membership || !([OrgRole.OWNER, OrgRole.ADMIN] as OrgRole[]).includes(membership.role)) {
+  if (membershipSnapshot.empty) return { error: 'Accès refusé' };
+  const membership = membershipSnapshot.docs[0].data();
+
+  if (!([OrgRole.OWNER, OrgRole.ADMIN] as string[]).includes(membership.role)) {
     return { error: 'Accès refusé' };
   }
 
-  await prisma.tournament.update({ where: { id: tournamentId }, data: { status } });
+  await adminDb.collection('tournaments').doc(tournamentId).update({
+    status,
+    updatedAt: new Date(),
+  });
   return { success: true };
 }
 
@@ -88,14 +103,20 @@ export async function updateTournament(tournamentId: string, _prevState: any, fo
   const session = await auth();
   if (!session?.user?.id) return { error: 'Non authentifié' };
 
-  const tournament = await prisma.tournament.findUnique({ where: { id: tournamentId } });
-  if (!tournament) return { error: 'Tournoi non trouvé' };
+  const tournamentDoc = await adminDb.collection('tournaments').doc(tournamentId).get();
+  if (!tournamentDoc.exists) return { error: 'Tournoi non trouvé' };
+  const tournament = tournamentDoc.data()!;
 
-  const membership = await prisma.organizationMember.findUnique({
-    where: { userId_organizationId: { userId: session.user.id, organizationId: tournament.organizationId } },
-  });
+  const membershipSnapshot = await adminDb.collection('organization_members')
+    .where('userId', '==', session.user.id)
+    .where('organizationId', '==', tournament.organizationId)
+    .limit(1)
+    .get();
 
-  if (!membership || !([OrgRole.OWNER, OrgRole.ADMIN] as OrgRole[]).includes(membership.role)) {
+  if (membershipSnapshot.empty) return { error: 'Accès refusé' };
+  const membership = membershipSnapshot.docs[0].data();
+
+  if (!([OrgRole.OWNER, OrgRole.ADMIN] as string[]).includes(membership.role)) {
     return { error: 'Accès refusé. Rôle ADMIN minimum requis.' };
   }
 
@@ -115,38 +136,41 @@ export async function updateTournament(tournamentId: string, _prevState: any, fo
     return { error: parsed.error.issues[0].message };
   }
 
-  // filter out undefined fields and remove id
   const dataToUpdate: any = {};
   for (const [key, value] of Object.entries(parsed.data)) {
     if (key !== 'id' && value !== undefined) {
       dataToUpdate[key] = key === 'startDate' ? new Date(value as string) : value;
     }
   }
+  dataToUpdate.updatedAt = new Date();
 
-  await prisma.tournament.update({
-    where: { id: tournamentId },
-    data: dataToUpdate,
-  });
+  await adminDb.collection('tournaments').doc(tournamentId).update(dataToUpdate);
 
-  redirect(`/dashboard/organizations/${tournament.organizationId}/tournaments/${tournament.id}`);
+  redirect(`/dashboard/organizations/${tournament.organizationId}/tournaments/${tournamentId}`);
 }
 
 export async function deleteTournament(tournamentId: string) {
   const session = await auth();
   if (!session?.user?.id) return { error: 'Non authentifié' };
 
-  const tournament = await prisma.tournament.findUnique({ where: { id: tournamentId } });
-  if (!tournament) return { error: 'Tournoi non trouvé' };
+  const tournamentDoc = await adminDb.collection('tournaments').doc(tournamentId).get();
+  if (!tournamentDoc.exists) return { error: 'Tournoi non trouvé' };
+  const tournament = tournamentDoc.data()!;
 
-  const membership = await prisma.organizationMember.findUnique({
-    where: { userId_organizationId: { userId: session.user.id, organizationId: tournament.organizationId } },
-  });
+  const membershipSnapshot = await adminDb.collection('organization_members')
+    .where('userId', '==', session.user.id)
+    .where('organizationId', '==', tournament.organizationId)
+    .limit(1)
+    .get();
 
-  if (!membership || !([OrgRole.OWNER, OrgRole.ADMIN] as OrgRole[]).includes(membership.role)) {
+  if (membershipSnapshot.empty) return { error: 'Accès refusé' };
+  const membership = membershipSnapshot.docs[0].data();
+
+  if (!([OrgRole.OWNER, OrgRole.ADMIN] as string[]).includes(membership.role)) {
     return { error: 'Accès refusé' };
   }
 
-  await prisma.tournament.delete({ where: { id: tournamentId } });
+  await adminDb.collection('tournaments').doc(tournamentId).delete();
   
   redirect(`/dashboard/organizations/${tournament.organizationId}/tournaments`);
 }
@@ -155,17 +179,20 @@ export async function startTournament(tournamentId: string) {
   const session = await auth();
   if (!session?.user?.id) return { error: 'Non authentifié' };
 
-  const tournament = await prisma.tournament.findUnique({ 
-    where: { id: tournamentId },
-    include: { players: true }
-  });
-  if (!tournament) return { error: 'Tournoi non trouvé' };
+  const tournamentDoc = await adminDb.collection('tournaments').doc(tournamentId).get();
+  if (!tournamentDoc.exists) return { error: 'Tournoi non trouvé' };
+  const tournament = { id: tournamentDoc.id, ...tournamentDoc.data() } as any;
 
-  const membership = await prisma.organizationMember.findUnique({
-    where: { userId_organizationId: { userId: session.user.id, organizationId: tournament.organizationId } },
-  });
+  const membershipSnapshot = await adminDb.collection('organization_members')
+    .where('userId', '==', session.user.id)
+    .where('organizationId', '==', tournament.organizationId)
+    .limit(1)
+    .get();
 
-  if (!membership || !([OrgRole.OWNER, OrgRole.ADMIN] as OrgRole[]).includes(membership.role)) {
+  if (membershipSnapshot.empty) return { error: 'Accès refusé' };
+  const membership = membershipSnapshot.docs[0].data();
+
+  if (!([OrgRole.OWNER, OrgRole.ADMIN] as string[]).includes(membership.role)) {
     return { error: 'Accès refusé' };
   }
 
@@ -173,7 +200,11 @@ export async function startTournament(tournamentId: string) {
     return { error: 'Le tournoi ne peut pas être démarré (statut invalide)' };
   }
 
-  const playerIds = tournament.players.map(p => p.playerId);
+  const tpSnapshot = await adminDb.collection('tournament_players')
+    .where('tournamentId', '==', tournamentId)
+    .get();
+  
+  const playerIds = tpSnapshot.docs.map(doc => doc.data().playerId);
   if (playerIds.length < 2) {
     return { error: 'Il faut au moins 2 joueurs pour démarrer le tournoi' };
   }
@@ -189,78 +220,88 @@ export async function startTournament(tournamentId: string) {
     return { error: 'Type de tournoi non supporté pour le moment' };
   }
 
-  // Transaction to create matches and update status
-  await prisma.$transaction(async (tx) => {
-    for (const match of bracketMatches) {
-      const createdMatch = await tx.match.create({
-        data: {
-          tournamentId,
-          roundNumber: match.roundNumber,
-          matchNumber: match.matchNumber,
-          status: match.status,
-          nextMatchNumber: match.nextMatchNumber,
-        }
+  const batch = adminDb.batch();
+  
+  for (const match of bracketMatches) {
+    const matchRef = adminDb.collection('matches').doc();
+    batch.set(matchRef, {
+      tournamentId,
+      roundNumber: match.roundNumber,
+      matchNumber: match.matchNumber,
+      status: match.status || MatchStatus.PENDING,
+      nextMatchNumber: match.nextMatchNumber || null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    if (match.player1Id) {
+      const mpRef = adminDb.collection('match_players').doc();
+      batch.set(mpRef, {
+        matchId: matchRef.id,
+        playerId: match.player1Id,
+        position: 1,
+        legsWon: 0,
+        createdAt: new Date(),
       });
-
-      if (match.player1Id) {
-        await tx.matchPlayer.create({
-          data: {
-            matchId: createdMatch.id,
-            playerId: match.player1Id,
-            position: 1,
-            legsWon: 0
-          }
-        });
-      }
-
-      if (match.player2Id) {
-        await tx.matchPlayer.create({
-          data: {
-            matchId: createdMatch.id,
-            playerId: match.player2Id,
-            position: 2,
-            legsWon: 0
-          }
-        });
-      }
     }
 
-    await tx.tournament.update({
-      where: { id: tournamentId },
-      data: { status: TournamentStatus.IN_PROGRESS }
-    });
+    if (match.player2Id) {
+      const mpRef = adminDb.collection('match_players').doc();
+      batch.set(mpRef, {
+        matchId: matchRef.id,
+        playerId: match.player2Id,
+        position: 2,
+        legsWon: 0,
+        createdAt: new Date(),
+      });
+    }
+  }
+
+  batch.update(adminDb.collection('tournaments').doc(tournamentId), {
+    status: TournamentStatus.IN_PROGRESS,
+    updatedAt: new Date(),
   });
 
-  redirect(`/dashboard/organizations/${tournament.organizationId}/tournaments/${tournament.id}`);
+  await batch.commit();
+
+  redirect(`/dashboard/organizations/${tournament.organizationId}/tournaments/${tournamentId}`);
 }
 
 export async function checkInPlayer(tournamentId: string, playerId: string, checkedIn: boolean) {
   const session = await auth();
   if (!session?.user?.id) return { error: 'Non authentifié' };
 
-  const tournament = await prisma.tournament.findUnique({ where: { id: tournamentId } });
-  if (!tournament) return { error: 'Tournoi non trouvé' };
+  const tournamentDoc = await adminDb.collection('tournaments').doc(tournamentId).get();
+  if (!tournamentDoc.exists) return { error: 'Tournoi non trouvé' };
+  const tournament = tournamentDoc.data()!;
 
-  const membership = await prisma.organizationMember.findUnique({
-    where: { userId_organizationId: { userId: session.user.id, organizationId: tournament.organizationId } },
-  });
+  const membershipSnapshot = await adminDb.collection('organization_members')
+    .where('userId', '==', session.user.id)
+    .where('organizationId', '==', tournament.organizationId)
+    .limit(1)
+    .get();
 
-  if (!membership || !([OrgRole.OWNER, OrgRole.ADMIN, OrgRole.SCORER] as OrgRole[]).includes(membership.role)) {
+  if (membershipSnapshot.empty) return { error: 'Accès refusé' };
+  const membership = membershipSnapshot.docs[0].data();
+
+  if (!([OrgRole.OWNER, OrgRole.ADMIN, OrgRole.SCORER] as string[]).includes(membership.role)) {
     return { error: 'Accès refusé.' };
   }
 
   try {
-    await prisma.tournamentPlayer.update({
-      where: {
-        tournamentId_playerId: {
-          tournamentId,
-          playerId
-        }
-      },
-      data: {
-        checkedIn
-      }
+    const tpSnapshot = await adminDb.collection('tournament_players')
+      .where('tournamentId', '==', tournamentId)
+      .where('playerId', '==', playerId)
+      .limit(1)
+      .get();
+    
+    if (tpSnapshot.empty) return { error: 'Joueur non trouvé dans ce tournoi' };
+    
+    await tpSnapshot.docs[0].ref.update({
+      checkedIn,
+      updatedAt: new Date(),
     });
+    
     return { success: true };
   } catch (err) {
     return { error: 'Erreur lors du check-in du joueur.' };
@@ -271,8 +312,9 @@ export async function archiveTournament(tournamentId: string) {
   const res = await updateTournamentStatus(tournamentId, TournamentStatus.ARCHIVED);
   if (res.error) return res;
   
-  const tournament = await prisma.tournament.findUnique({ where: { id: tournamentId } });
-  if (tournament) {
+  const tournamentDoc = await adminDb.collection('tournaments').doc(tournamentId).get();
+  if (tournamentDoc.exists) {
+    const tournament = tournamentDoc.data()!;
     redirect(`/dashboard/organizations/${tournament.organizationId}/tournaments`);
   }
   return { success: true };
@@ -282,39 +324,53 @@ export async function bulkAddPlayersToTournament(tournamentId: string, playerIds
   const session = await auth();
   if (!session?.user?.id) return { error: 'Non authentifié' };
 
-  const tournament = await prisma.tournament.findUnique({ where: { id: tournamentId } });
-  if (!tournament) return { error: 'Tournoi non trouvé' };
+  const tournamentDoc = await adminDb.collection('tournaments').doc(tournamentId).get();
+  if (!tournamentDoc.exists) return { error: 'Tournoi non trouvé' };
+  const tournament = tournamentDoc.data()!;
 
-  const membership = await prisma.organizationMember.findUnique({
-    where: { userId_organizationId: { userId: session.user.id, organizationId: tournament.organizationId } },
-  });
+  const membershipSnapshot = await adminDb.collection('organization_members')
+    .where('userId', '==', session.user.id)
+    .where('organizationId', '==', tournament.organizationId)
+    .limit(1)
+    .get();
 
-  if (!membership || !([OrgRole.OWNER, OrgRole.ADMIN] as OrgRole[]).includes(membership.role)) {
+  if (membershipSnapshot.empty) return { error: 'Accès refusé' };
+  const membership = membershipSnapshot.docs[0].data();
+
+  if (!([OrgRole.OWNER, OrgRole.ADMIN] as string[]).includes(membership.role)) {
     return { error: 'Accès refusé.' };
   }
 
-  const currentCount = await prisma.tournamentPlayer.count({ where: { tournamentId } });
-  if (currentCount + playerIds.length > tournament.maxPlayers) {
-    return { error: `Limite de ${tournament.maxPlayers} joueurs dépassée.` };
+  const playersSnapshot = await adminDb.collection('tournament_players')
+    .where('tournamentId', '==', tournamentId)
+    .get();
+  
+  const currentCount = playersSnapshot.size;
+  if (currentCount + playerIds.length > (tournament.maxPlayers || 32)) {
+    return { error: `Limite de ${tournament.maxPlayers || 32} joueurs dépassée.` };
   }
 
   try {
-    await prisma.$transaction(async (tx) => {
-      for (const playerId of playerIds) {
-        const exists = await tx.tournamentPlayer.findUnique({
-          where: { tournamentId_playerId: { tournamentId, playerId } }
+    const batch = adminDb.batch();
+    for (const playerId of playerIds) {
+      const existingSnapshot = await adminDb.collection('tournament_players')
+        .where('tournamentId', '==', tournamentId)
+        .where('playerId', '==', playerId)
+        .limit(1)
+        .get();
+      
+      if (existingSnapshot.empty) {
+        const tpRef = adminDb.collection('tournament_players').doc();
+        batch.set(tpRef, {
+          tournamentId,
+          playerId,
+          checkedIn: false,
+          registeredAt: new Date(),
+          updatedAt: new Date(),
         });
-        if (!exists) {
-          await tx.tournamentPlayer.create({
-            data: {
-              tournamentId,
-              playerId,
-              checkedIn: false
-            }
-          });
-        }
       }
-    });
+    }
+    await batch.commit();
     return { success: true };
   } catch (err) {
     return { error: "Erreur lors de l'ajout des joueurs." };
