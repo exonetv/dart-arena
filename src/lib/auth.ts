@@ -1,6 +1,6 @@
 import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
-import Google from 'next-auth/providers/google';
+
 import { compare } from 'bcryptjs';
 import { adminDb } from '@/lib/firebase-admin';
 import { FirestoreAdapter } from '@auth/firebase-adapter';
@@ -13,11 +13,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: FirestoreAdapter(adminDb),
   session: { strategy: 'jwt' },
   providers: [
-    Google({
-      clientId: process.env.AUTH_GOOGLE_ID,
-      clientSecret: process.env.AUTH_GOOGLE_SECRET,
-      allowDangerousEmailAccountLinking: true,
-    }),
+
     Credentials({
       name: 'credentials',
       credentials: {
@@ -94,26 +90,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.organizationName = (user as any).organizationName ?? null;
       }
 
-      // Lors d'une connexion Google, charger les infos d'organisation
-      if (account?.provider === 'google' && user) {
-        const memberSnapshot = await adminDb.collection('organization_members')
-          .where('userId', '==', user.id)
-          .limit(1)
-          .get();
 
-        if (!memberSnapshot.empty) {
-          const membership = memberSnapshot.docs[0].data();
-          token.organizationId = membership.organizationId;
-          token.role = membership.role;
-
-          const orgDoc = await adminDb.collection('organizations')
-            .doc(membership.organizationId)
-            .get();
-          if (orgDoc.exists) {
-            token.organizationName = orgDoc.data()?.name ?? null;
-          }
-        }
-      }
 
       if (trigger === 'update' && session) {
         token.organizationId = session.organizationId;

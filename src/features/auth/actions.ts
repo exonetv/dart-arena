@@ -102,6 +102,3 @@ export async function registerAction(_prevState: any, formData: FormData) {
   redirect('/dashboard');
 }
 
-export async function googleSignInAction() {
-  await signIn('google', { redirectTo: '/dashboard' });
-}
