@@ -58,11 +58,16 @@ export async function registerAction(_prevState: any, formData: FormData) {
     return { error: parsed.error.issues[0].message };
   }
 
-  // Vérifier si l'utilisateur existe déjà dans Firestore
-  const existingSnapshot = await adminDb.collection('users')
-    .where('email', '==', parsed.data.email)
-    .limit(1)
-    .get();
+  let existingSnapshot;
+  try {
+    existingSnapshot = await adminDb.collection('users')
+      .where('email', '==', parsed.data.email)
+      .limit(1)
+      .get();
+  } catch (error: any) {
+    console.error('Erreur vérification utilisateur:', error);
+    return { error: `Erreur de connexion à la base de données: ${error.message || 'inconnue'}` };
+  }
 
   if (!existingSnapshot.empty) {
     return { error: 'Un compte existe déjà avec cet email' };
