@@ -1,5 +1,7 @@
 {
-  "projects": {},
+  "projects": {
+    "default": "dart-arena-9b852"
+  },
   "targets": {},
   "etags": {}
 }

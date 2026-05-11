@@ -16,52 +16,70 @@ export default async function DashboardPage() {
   const session = await auth();
   if (!session?.user?.id) return null;
 
-  // Récupérer les adhésions aux organisations
-  const membershipsSnapshot = await adminDb.collection('organization_members')
-    .where('userId', '==', session.user.id)
-    .get();
+  let memberships: any[] = [];
+  let errorMsg = null;
 
-  const memberships = await Promise.all(membershipsSnapshot.docs.map(async (mDoc) => {
-    const membership = mDoc.data();
-    const orgDoc = await adminDb.collection('organizations').doc(membership.organizationId).get();
-    
-    if (!orgDoc.exists) return null;
-
-    const orgData = orgDoc.data()!;
-    
-    // Récupérer les tournois actifs pour cette organisation
-    const tournamentsSnapshot = await adminDb.collection('tournaments')
-      .where('organizationId', '==', orgDoc.id)
-      .where('status', 'in', ['REGISTRATION', 'IN_PROGRESS'])
-      .orderBy('startDate', 'asc')
-      .limit(5)
+  try {
+    // Récupérer les adhésions aux organisations
+    const membershipsSnapshot = await adminDb.collection('organization_members')
+      .where('userId', '==', session.user.id)
       .get();
 
-    const tournaments = await Promise.all(tournamentsSnapshot.docs.map(async (tDoc) => {
-      const tData = tDoc.data();
-      const playersCount = await adminDb.collection('tournament_players')
-        .where('tournamentId', '==', tDoc.id)
-        .count()
-        .get();
+    memberships = await Promise.all(membershipsSnapshot.docs.map(async (mDoc) => {
+      const membership = mDoc.data();
+      const orgDoc = await adminDb.collection('organizations').doc(membership.organizationId).get();
       
+      if (!orgDoc.exists) return null;
+
+      const orgData = orgDoc.data()!;
+      
+      // Récupérer les tournois actifs pour cette organisation
+      const tournamentsSnapshot = await adminDb.collection('tournaments')
+        .where('organizationId', '==', orgDoc.id)
+        .where('status', 'in', ['REGISTRATION', 'IN_PROGRESS'])
+        .orderBy('startDate', 'asc')
+        .limit(5)
+        .get();
+
+      const tournaments = await Promise.all(tournamentsSnapshot.docs.map(async (tDoc) => {
+        const tData = tDoc.data();
+        const playersCount = await adminDb.collection('tournament_players')
+          .where('tournamentId', '==', tDoc.id)
+          .count()
+          .get();
+        
+        return {
+          id: tDoc.id,
+          ...tData,
+          orgName: orgData.name,
+          orgId: orgDoc.id,
+          _count: { players: playersCount.data().count }
+        };
+      }));
+
       return {
-        id: tDoc.id,
-        ...tData,
-        orgName: orgData.name,
-        orgId: orgDoc.id,
-        _count: { players: playersCount.data().count }
+        organizationId: orgDoc.id,
+        organizationName: orgData.name,
+        tournaments
       };
     }));
-
-    return {
-      organizationId: orgDoc.id,
-      organizationName: orgData.name,
-      tournaments
-    };
-  }));
+  } catch (err: any) {
+    console.error("Dashboard data fetching error:", err);
+    errorMsg = err.message || "Une erreur est survenue lors du chargement des données.";
+  }
 
   const validMemberships = memberships.filter(Boolean);
   const activeTournaments = validMemberships.flatMap(m => m!.tournaments);
+
+  if (errorMsg) {
+    return (
+      <div style={{ padding: 'var(--space-8)', textAlign: 'center' }}>
+        <h1 style={{ color: 'var(--color-danger)', marginBottom: 'var(--space-4)' }}>Erreur de chargement</h1>
+        <p>{errorMsg}</p>
+        <p style={{ marginTop: 'var(--space-4)' }}>Veuillez réessayer plus tard ou vérifier la configuration de la base de données.</p>
+      </div>
+    );
+  }
 
 
   return (
@@ -115,7 +133,7 @@ export default async function DashboardPage() {
         </Card>
       ) : (
         <div className="stagger-children" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-          {activeTournaments.map((t) => {
+          {activeTournaments.map((t: any) => {
             const sb = getTournamentStatusBadge(t.status);
             return (
               <Link key={t.id} href={`/dashboard/organizations/${t.orgId}/tournaments/${t.id}`}>

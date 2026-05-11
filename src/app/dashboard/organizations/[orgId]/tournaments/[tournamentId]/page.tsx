@@ -18,11 +18,11 @@ export default async function TournamentDetailPage({ params }: { params: Promise
   const [tournament, orgPlayers] = await Promise.all([
     getTournament(tournamentId),
     getOrgPlayers(orgId)
-  ]);
+  ]) as [any, any];
   if (!tournament) notFound();
 
   const statusBadge = getTournamentStatusBadge(tournament.status);
-  const alreadyInIds = tournament.players.map(p => p.playerId);
+  const alreadyInIds = (tournament.players as any[]).map((p: any) => p.playerId);
 
   return (
     <div>
@@ -103,7 +103,7 @@ export default async function TournamentDetailPage({ params }: { params: Promise
                   </p>
                 ) : (
                   <div className={styles.playerList}>
-                    {tournament.players.map((tp) => (
+                    {tournament.players.map((tp: any) => (
                       <div key={tp.id} className={styles.playerItem} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
                           <div className={styles.playerSeed}>#{tp.seed ?? '–'}</div>
@@ -145,7 +145,7 @@ export default async function TournamentDetailPage({ params }: { params: Promise
         }
         matches={
           <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
-            {tournament.matches.map(m => (
+            {tournament.matches.map((m: any) => (
               <Card key={m.id}>
                 <CardBody>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

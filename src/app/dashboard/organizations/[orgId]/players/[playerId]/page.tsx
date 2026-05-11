@@ -5,6 +5,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { StatsChart } from '@/features/statistics/components/StatsChart';
 import styles from './PlayerProfile.module.css';
+import { Player } from '@/types/models';
 
 interface Props {
   params: Promise<{
@@ -19,9 +20,11 @@ export default async function PlayerProfilePage({ params }: Props) {
   const playerDoc = await adminDb.collection('players').doc(playerId).get();
   if (!playerDoc.exists) notFound();
 
-  const playerData = playerDoc.data()!;
+  const playerData = playerDoc.data() as Player;
   const orgDoc = await adminDb.collection('organizations').doc(playerData.organizationId).get();
-  const organization = orgDoc.exists ? { id: orgDoc.id, ...orgDoc.data() } : { name: 'Inconnue' };
+  const organization = orgDoc.exists 
+    ? { id: orgDoc.id, ...(orgDoc.data() as any) } 
+    : { id: 'unknown', name: 'Inconnue' };
 
   const player = {
     ...playerData,

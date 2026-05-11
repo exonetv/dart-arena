@@ -6,6 +6,7 @@ import { adminDb } from '@/lib/firebase-admin';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Badge, getRoleBadge } from '@/components/ui/Badge';
 import { orgRoleLabels, getInitials } from '@/lib/utils';
+import { OrganizationMember, OrgRole } from '@/types/models';
 
 export const metadata: Metadata = { title: 'Membres' };
 
@@ -23,10 +24,10 @@ export default async function MembersPage({ params }: { params: Promise<{ orgId:
     const mData = mDoc.data();
     const userDoc = await adminDb.collection('users').doc(mData.userId).get();
     return {
-      id: mDoc.id,
       ...mData,
+      id: mDoc.id,
       user: userDoc.exists ? { id: userDoc.id, ...userDoc.data() } : { name: 'Utilisateur inconnu', email: '' }
-    };
+    } as any;
   }));
 
 

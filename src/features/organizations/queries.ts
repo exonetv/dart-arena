@@ -1,5 +1,8 @@
+'use server';
+
 import { adminDb } from '@/lib/firebase-admin';
 import { auth } from '@/lib/auth';
+import { Organization, OrgRole } from '@/types/models';
 
 export async function getUserOrganizations() {
   const session = await auth();
@@ -35,7 +38,7 @@ export async function getUserOrganizations() {
     };
   }));
 
-  return organizations.filter(Boolean);
+  return organizations.filter((org): org is any => !!org);
 }
 
 export async function getOrganization(orgId: string) {
@@ -71,6 +74,6 @@ export async function getOrganization(orgId: string) {
     memberCount: membersCount.data().count,
     playerCount: playersCount.data().count,
     tournamentCount: tournamentsCount.data().count,
-  };
+  } as Organization & { role: OrgRole; memberCount: number; playerCount: number; tournamentCount: number };
 }
 

@@ -1,3 +1,5 @@
+'use server';
+
 import { adminDb } from '@/lib/firebase-admin';
 import { auth } from '@/lib/auth';
 import { OrgRole } from '@/types/models';

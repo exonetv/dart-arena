@@ -1,3 +1,5 @@
+'use server';
+
 import { adminDb } from '@/lib/firebase-admin';
 import { calculateX01Stats, calculateCricketStats, calculateEvolution } from './logic';
 import { GameMode } from '@/types/models';
@@ -17,9 +19,9 @@ export async function getPlayerStats(playerId: string) {
     };
   });
 
-  const x01Actions = actions.filter(a => a.type === GameMode.G501 || a.type === GameMode.G301);
-  const cricketActions = actions.filter(a => a.type === GameMode.CRICKET);
-
+  const x01Actions = (actions as any[]).filter(a => a.type === GameMode.G501 || a.type === GameMode.G301);
+  const cricketActions = (actions as any[]).filter(a => a.type === GameMode.CRICKET);
+  
   const x01Stats = calculateX01Stats(x01Actions as any);
   const cricketStats = calculateCricketStats(cricketActions as any);
   const evolution = calculateEvolution(actions as any);
@@ -37,7 +39,7 @@ export async function getPlayerStats(playerId: string) {
   const matchesWon = matchesWonSnapshot.size;
 
   // legsPlayed: Identifiants de leg uniques dans les actions
-  const legIds = new Set(actions.map(a => a.legId));
+  const legIds = new Set((actions as any[]).map(a => a.legId));
   const legsPlayed = legIds.size;
 
   // legsWon: Compter dans legs

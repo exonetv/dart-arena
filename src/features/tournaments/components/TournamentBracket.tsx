@@ -28,7 +28,7 @@ export function TournamentBracket({ matches }: Props) {
               .sort((a, b) => a.matchNumber - b.matchNumber)
               .map((match) => (
                 <div key={match.id} className={styles.matchCard}>
-                  {match.matchPlayers.map((mp, idx) => (
+                  {match.matchPlayers.map((mp: any, idx: number) => (
                     <div 
                       key={mp.id} 
                       className={`${styles.playerRow} ${match.winnerId === mp.playerId ? styles.winner : ''}`}

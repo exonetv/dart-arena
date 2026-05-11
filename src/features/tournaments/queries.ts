@@ -1,5 +1,8 @@
+'use server';
+
 import { adminDb } from '@/lib/firebase-admin';
 import { auth } from '@/lib/auth';
+import { Player } from '@/types/models';
 
 export async function getOrgTournaments(orgId: string) {
   const session = await auth();
@@ -30,7 +33,8 @@ export async function getOrgTournaments(orgId: string) {
   }));
 }
 
-export async function getOrgPlayers(orgId: string) {
+
+export async function getOrgPlayers(orgId: string): Promise<Player[]> {
   const session = await auth();
   if (!session?.user?.id) return [];
 
@@ -39,7 +43,10 @@ export async function getOrgPlayers(orgId: string) {
     .orderBy('lastName', 'asc')
     .get();
 
-  return playersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+  return playersSnapshot.docs.map(doc => {
+    const { id, ...data } = doc.data() as any;
+    return { id: doc.id, ...data } as Player;
+  });
 }
 
 export async function getTournament(tournamentId: string) {

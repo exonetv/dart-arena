@@ -4,13 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { bulkAddPlayersToTournament } from '../actions';
-
-interface Player {
-  id: string;
-  firstName: string;
-  lastName: string;
-  nickname: string | null;
-}
+import { Player } from '@/types/models';
 
 interface BulkAddPlayersModalProps {
   tournamentId: string;

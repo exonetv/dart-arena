@@ -1,7 +1,11 @@
+'use server';
+
 import { adminDb } from '@/lib/firebase-admin';
 import { auth } from '@/lib/auth';
 
-export async function getOrgPlayers(orgId: string) {
+import { Player } from '@/types/models';
+
+export async function getOrgPlayers(orgId: string): Promise<(Player & { _count: { tournamentPlayers: number; matchesWon: number } })[]> {
   const session = await auth();
   if (!session?.user?.id) return [];
 
@@ -19,8 +23,8 @@ export async function getOrgPlayers(orgId: string) {
     .get();
 
   return playersSnapshot.docs.map(doc => ({
+    ...(doc.data() as Player),
     id: doc.id,
-    ...doc.data(),
     _count: { tournamentPlayers: 0, matchesWon: 0 } // Valeurs par défaut pour compatibilité
   }));
 }

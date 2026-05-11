@@ -32,3 +32,54 @@ export enum MatchStatus {
   IN_PROGRESS = 'IN_PROGRESS',
   COMPLETED = 'COMPLETED',
 }
+
+export interface User {
+  id: string;
+  name: string | null;
+  email: string;
+  image: string | null;
+  createdAt: Date;
+}
+
+export interface Organization {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface OrganizationMember {
+  id: string;
+  userId: string;
+  organizationId: string;
+  role: OrgRole;
+  joinedAt: Date;
+}
+
+export interface Player {
+  id: string;
+  firstName: string;
+  lastName: string;
+  nickname?: string;
+  organizationId: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface Tournament {
+  id: string;
+  name: string;
+  description: string | null;
+  type: TournamentType;
+  gameMode: GameMode;
+  maxPlayers: number;
+  bestOfLegs: number;
+  startDate: Date | null;
+  status: TournamentStatus;
+  organizationId: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+

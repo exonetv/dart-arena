@@ -6,11 +6,11 @@ import styles from './TVView.module.css';
 
 export default async function TournamentTVPage({ params }: { params: Promise<{ tournamentId: string }> }) {
   const { tournamentId } = await params;
-  const tournament = await getTournament(tournamentId);
+  const tournament = await getTournament(tournamentId) as any;
 
   if (!tournament) notFound();
 
-  const liveMatches = tournament.matches.filter(m => m.status === 'IN_PROGRESS');
+  const liveMatches = tournament.matches.filter((m: any) => m.status === 'IN_PROGRESS');
 
   return (
     <div className={styles.tvContainer}>
@@ -27,7 +27,7 @@ export default async function TournamentTVPage({ params }: { params: Promise<{ t
             {liveMatches.length === 0 ? (
               <div className={styles.emptyLive}>En attente du prochain match...</div>
             ) : (
-              liveMatches.map(m => (
+              liveMatches.map((m: any) => (
                 <Card key={m.id} className={styles.liveCard}>
                   <CardBody>
                     <div className={styles.liveMatchInfo}>

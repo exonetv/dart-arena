@@ -35,7 +35,10 @@ export async function loginAction(_prevState: any, formData: FormData) {
     if (!result) {
       return { error: 'Email ou mot de passe incorrect' };
     }
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.digest?.startsWith('NEXT_REDIRECT')) {
+      throw error;
+    }
     console.error('Erreur login:', error);
     return { error: 'Email ou mot de passe incorrect' };
   }
@@ -88,10 +91,17 @@ export async function registerAction(_prevState: any, formData: FormData) {
       password: parsed.data.password,
       redirect: false,
     });
-  } catch {
+  } catch (error: any) {
+    // Ne pas attraper les erreurs de redirection NextJS
+    if (error?.digest?.startsWith('NEXT_REDIRECT')) {
+      throw error;
+    }
     return { error: 'Compte créé mais connexion échouée. Reconnectez-vous.' };
   }
 
   redirect('/dashboard');
 }
 
+export async function googleSignInAction() {
+  await signIn('google', { redirectTo: '/dashboard' });
+}

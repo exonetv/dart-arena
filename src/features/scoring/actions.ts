@@ -35,18 +35,18 @@ export async function getMatchScoringData(matchId: string) {
   }));
 
   // Trier les legs par numéro
-  legs.sort((a, b) => (a.legNumber || 0) - (b.legNumber || 0));
+  (legs as any[]).sort((a, b) => (a.legNumber || 0) - (b.legNumber || 0));
 
-  const currentLeg = legs.find(l => !l.completedAt) || legs[legs.length - 1];
+  const currentLeg = (legs as any[]).find(l => !l.completedAt) || legs[legs.length - 1];
 
   return {
     id: match.id,
     mode: tournament?.gameMode as GameMode,
     currentLegId: currentLeg?.id,
-    players: matchPlayers.map(mp => ({
+    players: (matchPlayers as any[]).map(mp => ({
       id: mp.playerId,
-      name: mp.player ? `${mp.player.firstName} ${mp.player.lastName}` : 'Inconnu',
-      legsWon: legs.filter(l => l.winnerId === mp.playerId).length
+      name: mp.player ? `${(mp.player as any).firstName} ${(mp.player as any).lastName}` : 'Inconnu',
+      legsWon: (legs as any[]).filter(l => l.winnerId === mp.playerId).length
     }))
   };
 }
